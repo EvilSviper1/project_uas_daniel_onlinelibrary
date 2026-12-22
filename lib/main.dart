@@ -17,6 +17,7 @@ class OnlineLibraryApp extends StatefulWidget {
 
 class _OnlineLibraryAppState extends State<OnlineLibraryApp> {
   int? _savedUserId;
+  String? _savedRole;
   bool _checkingSession = true;
 
   @override
@@ -27,10 +28,12 @@ class _OnlineLibraryAppState extends State<OnlineLibraryApp> {
 
   Future<void> _restoreSession() async {
     final userId = await SessionService.getUserId();
+    final role = await SessionService.getRole();
     await AccessibilitySettingsService.load();
     if (!mounted) return;
     setState(() {
       _savedUserId = userId;
+      _savedRole = role;
       _checkingSession = false;
     });
   }
@@ -139,7 +142,11 @@ class _OnlineLibraryAppState extends State<OnlineLibraryApp> {
           },
           home: _checkingSession
               ? const Scaffold(body: Center(child: CircularProgressIndicator()))
-              : LibraryHomePage(userId: _savedUserId),
+              : LibraryHomePage(
+                  userId: _savedUserId,
+                  isLibrarian: _savedRole == 'librarian',
+                  isAdmin: _savedRole == 'admin',
+                ),
         );
       },
     );

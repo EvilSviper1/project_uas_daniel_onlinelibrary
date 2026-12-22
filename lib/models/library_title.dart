@@ -5,6 +5,7 @@ class LibraryTitle {
   final String description;
   final int availableCopies;
   final String category;
+  final bool borrowingEnabled;
 
   const LibraryTitle({
     required this.id,
@@ -13,9 +14,23 @@ class LibraryTitle {
     required this.description,
     required this.availableCopies,
     this.category = 'Books',
+    this.borrowingEnabled = true,
   });
 
+  LibraryTitle copyWith({bool? borrowingEnabled}) {
+    return LibraryTitle(
+      id: id,
+      title: title,
+      author: author,
+      description: description,
+      availableCopies: availableCopies,
+      category: category,
+      borrowingEnabled: borrowingEnabled ?? this.borrowingEnabled,
+    );
+  }
+
   factory LibraryTitle.fromJson(Map<String, dynamic> json) {
+    final borrowingEnabled = json['borrowing_enabled'];
     return LibraryTitle(
       id: int.tryParse(json['id']?.toString() ?? '') ?? 0,
       title: json['title']?.toString() ?? '',
@@ -26,6 +41,9 @@ class LibraryTitle {
       category: json['category']?.toString().trim().isNotEmpty == true
           ? json['category'].toString()
           : 'Books',
+      borrowingEnabled: borrowingEnabled == null
+          ? true
+          : borrowingEnabled == true || borrowingEnabled.toString() == '1',
     );
   }
 }

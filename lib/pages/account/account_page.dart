@@ -306,8 +306,23 @@ class _AccountPageState extends State<AccountPage> {
                       const SizedBox(height: 8),
                       OutlinedButton(
                         onPressed: () async {
+                          String? signOutError;
+                          try {
+                            await ApiService.logout();
+                          } catch (error) {
+                            signOutError = error.toString();
+                          }
                           await SessionService.clear();
                           if (!context.mounted) return;
+                          if (signOutError != null) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  'Signed out locally; server sign-out failed: $signOutError',
+                                ),
+                              ),
+                            );
+                          }
                           Navigator.pushAndRemoveUntil(
                             context,
                             MaterialPageRoute(

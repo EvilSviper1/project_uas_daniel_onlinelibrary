@@ -5,6 +5,8 @@ import './auth_error_page.dart';
 import '../shared/wireframe_shell.dart';
 import '../library/library_home_page.dart';
 
+enum RegistrationResult { created, signIn }
+
 class RegistrationPage extends StatefulWidget {
   const RegistrationPage({super.key});
 
@@ -46,7 +48,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Account created. You can sign in now.')),
       );
-      Navigator.pop(context);
+      Navigator.pop(context, RegistrationResult.created);
     } catch (error) {
       if (!mounted) return;
       Navigator.push(
@@ -128,7 +130,8 @@ class _RegistrationPageState extends State<RegistrationPage> {
                 style: TextStyle(fontSize: 10),
               ),
               TextButton(
-                onPressed: () => Navigator.pop(context),
+                onPressed: () =>
+                    Navigator.pop(context, RegistrationResult.signIn),
                 child: const Text('Sign in', style: TextStyle(fontSize: 10)),
               ),
             ],

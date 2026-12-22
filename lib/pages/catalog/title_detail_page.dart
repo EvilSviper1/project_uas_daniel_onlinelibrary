@@ -8,24 +8,41 @@ import '../media/title_unavailable_page.dart';
 import '../media/waitlist_page.dart';
 import '../auth/guest_access_page.dart';
 
-class TitleDetailPage extends StatelessWidget {
+class TitleDetailPage extends StatefulWidget {
   final int? userId;
   final LibraryTitle title;
 
   const TitleDetailPage({super.key, required this.userId, required this.title});
 
+  @override
+  State<TitleDetailPage> createState() => _TitleDetailPageState();
+}
+
+class _TitleDetailPageState extends State<TitleDetailPage> {
+  int? _userId;
+
+  LibraryTitle get title => widget.title;
+
+  @override
+  void initState() {
+    super.initState();
+    _userId = widget.userId;
+  }
+
   Future<void> _borrow(BuildContext context) async {
-    if (userId == null) {
-      Navigator.push(
+    var activeUserId = _userId;
+    if (activeUserId == null) {
+      activeUserId = await Navigator.push<int>(
         context,
-        MaterialPageRoute(
+        MaterialPageRoute<int>(
           builder: (_) => const GuestAccessPage(action: 'borrow this title'),
         ),
       );
-      return;
+      if (!context.mounted || activeUserId == null) return;
+      setState(() => _userId = activeUserId);
     }
     try {
-      final result = await ApiService.borrow(userId!, title.id);
+      final result = await ApiService.borrow(activeUserId, title.id);
       if (!context.mounted) return;
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(result['message'].toString())));
@@ -44,7 +61,7 @@ class TitleDetailPage extends StatelessWidget {
   }
 
   Future<void> _joinWaitlist(BuildContext context) async {
-    if (userId == null) {
+    if (_userId == null) {
       Navigator.push(
         context,
         MaterialPageRoute(
@@ -54,7 +71,7 @@ class TitleDetailPage extends StatelessWidget {
       return;
     }
     try {
-      await ApiService.joinWaitlist(userId!, title.id);
+      await ApiService.joinWaitlist(_userId!, title.id);
       if (!context.mounted) return;
       Navigator.push(
         context,
@@ -127,26 +144,32 @@ class TitleDetailPage extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         Text(
-          title.availableCopies > 0
+          !title.borrowingEnabled
+              ? 'Borrowing is paused'
+              : title.availableCopies > 0
               ? '${title.availableCopies} available'
               : 'Unavailable',
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 24),
         FilledButton.icon(
-          onPressed: title.availableCopies > 0
+          onPressed: !title.borrowingEnabled
+              ? null
+              : title.availableCopies > 0
               ? () => _borrow(context)
               : () => Navigator.push(
                   context,
                   MaterialPageRoute(
                     builder: (_) =>
-                        TitleUnavailablePage(userId: userId, title: title),
+                        TitleUnavailablePage(userId: _userId, title: title),
                   ),
                 ),
           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
           icon: const Icon(Icons.bookmark_add_outlined),
           label: Text(
-            title.availableCopies > 0
+            !title.borrowingEnabled
+                ? 'Borrowing paused'
+                : title.availableCopies > 0
                 ? 'Borrow title'
                 : 'View unavailable title',
           ),
@@ -171,7 +194,7 @@ class TitleDetailPage extends StatelessWidget {
           children: [
             OutlinedButton.icon(
               onPressed: () {
-                if (userId == null) {
+                if (_userId == null) {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
@@ -196,7 +219,7 @@ class TitleDetailPage extends StatelessWidget {
             ),
             OutlinedButton.icon(
               onPressed: () {
-                if (userId == null) {
+                if (_userId == null) {
                   Navigator.push(
                     context,
                     MaterialPageRoute(

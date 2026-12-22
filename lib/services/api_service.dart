@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../models/library_title.dart';
+import './session_service.dart';
 
 class ApiException implements Exception {
   final String message;
@@ -31,10 +32,11 @@ class ApiService {
     String path,
     Map<String, dynamic> body,
   ) async {
+    final headers = await _headers(includeJsonContentType: true);
     final response = await http
         .post(
           Uri.parse('$baseUrl/$path'),
-          headers: {'Content-Type': 'application/json'},
+          headers: headers,
           body: jsonEncode(body),
         )
         .timeout(const Duration(seconds: 15));
@@ -42,10 +44,25 @@ class ApiService {
   }
 
   static Future<Map<String, dynamic>> _get(String path) async {
+    final headers = await _headers();
     final response = await http
-        .get(Uri.parse('$baseUrl/$path'))
+        .get(Uri.parse('$baseUrl/$path'), headers: headers)
         .timeout(const Duration(seconds: 15));
     return _decode(response);
+  }
+
+  static Future<Map<String, String>> _headers({
+    bool includeJsonContentType = false,
+  }) async {
+    final headers = <String, String>{};
+    if (includeJsonContentType) {
+      headers['Content-Type'] = 'application/json';
+    }
+    final token = await SessionService.getAccessToken();
+    if (token != null && token.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $token';
+    }
+    return headers;
   }
 
   static Map<String, dynamic> _decode(http.Response response) {
@@ -73,6 +90,10 @@ class ApiService {
     String password,
   ) async {
     return _post('auth/login.php', {'email': email, 'password': password});
+  }
+
+  static Future<void> logout() async {
+    await _post('auth/logout.php', {});
   }
 
   static Future<Map<String, dynamic>> register({
@@ -118,10 +139,57 @@ class ApiService {
     if (data is! List) {
       throw const ApiException('No title data was returned.');
     }
+    final titles = data
+        .whereType<Map>()
+        .map((item) => LibraryTitle.fromJson(Map<String, dynamic>.from(item)))
+        .toList();
+    return titles;
+  }
+
+  static Future<List<LibraryTitle>> getStaffTitles() async {
+    final body = await _get('staff/catalog.php');
+    final data = body['data'];
+    if (data is! List) {
+      throw const ApiException('No staff catalog data was returned.');
+    }
     return data
         .whereType<Map>()
         .map((item) => LibraryTitle.fromJson(Map<String, dynamic>.from(item)))
         .toList();
+  }
+
+  static Future<List<Map<String, dynamic>>> getLibrarians() async {
+    final body = await _get('admin/librarians.php');
+    final data = body['data'];
+    if (data is! List) {
+      throw const ApiException('No librarian account data was returned.');
+    }
+    return data
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
+  }
+
+  static Future<void> createLibrarian({
+    required String fullName,
+    required String email,
+    required String password,
+  }) async {
+    await _post('admin/librarians.php', {
+      'full_name': fullName,
+      'email': email,
+      'password': password,
+    });
+  }
+
+  static Future<void> setTitleBorrowingEnabled(
+    int titleId,
+    bool enabled,
+  ) async {
+    await _post('staff/catalog.php', {
+      'title_id': titleId,
+      'borrowing_enabled': enabled,
+    });
   }
 
   static Future<List<Map<String, dynamic>>> getLoans(int userId) async {

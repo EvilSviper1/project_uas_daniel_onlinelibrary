@@ -8,6 +8,8 @@ class WireframeHeader extends StatelessWidget {
   final VoidCallback? onLibrary;
   final VoidCallback? onAbout;
   final VoidCallback? onAccount;
+  final VoidCallback? onStaffCatalog;
+  final VoidCallback? onAdminConsole;
   final String accountLabel;
 
   const WireframeHeader({
@@ -17,6 +19,8 @@ class WireframeHeader extends StatelessWidget {
     this.onLibrary,
     this.onAbout,
     this.onAccount,
+    this.onStaffCatalog,
+    this.onAdminConsole,
     this.accountLabel = 'Sign in',
   });
 
@@ -55,7 +59,22 @@ class WireframeHeader extends StatelessWidget {
                 const SizedBox(width: 28),
                 _navLink(context, 'About', active == 'About', onAbout),
               ],
-              const Spacer(),
+              if (onStaffCatalog != null) ...[
+                const Spacer(),
+                OutlinedButton(
+                  onPressed: onStaffCatalog,
+                  child: const Text('Staff workspace'),
+                ),
+              ],
+              if (onAdminConsole != null) ...[
+                const Spacer(),
+                OutlinedButton(
+                  onPressed: onAdminConsole,
+                  child: const Text('Admin console'),
+                ),
+              ],
+              if (onStaffCatalog == null && onAdminConsole == null)
+                const Spacer(),
               OutlinedButton(
                 onPressed:
                     onAccount ??
@@ -155,6 +174,8 @@ class WireframePage extends StatelessWidget {
   final VoidCallback? onLibrary;
   final VoidCallback? onAbout;
   final VoidCallback? onAccount;
+  final VoidCallback? onStaffCatalog;
+  final VoidCallback? onAdminConsole;
   final String accountLabel;
   final bool scroll;
 
@@ -166,6 +187,8 @@ class WireframePage extends StatelessWidget {
     this.onLibrary,
     this.onAbout,
     this.onAccount,
+    this.onStaffCatalog,
+    this.onAdminConsole,
     this.accountLabel = 'Sign in',
     this.scroll = true,
   });
@@ -187,6 +210,8 @@ class WireframePage extends StatelessWidget {
             onLibrary: onLibrary,
             onAbout: onAbout,
             onAccount: onAccount,
+            onStaffCatalog: onStaffCatalog,
+            onAdminConsole: onAdminConsole,
             accountLabel: accountLabel,
           ),
           Expanded(child: scroll ? SingleChildScrollView(child: body) : body),

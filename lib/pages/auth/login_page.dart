@@ -10,7 +10,9 @@ import '../../services/session_service.dart';
 import '../info/about_page.dart';
 
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key});
+  final bool returnUserId;
+
+  const LoginPage({super.key, this.returnUserId = false});
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -47,15 +49,37 @@ class _LoginPageState extends State<LoginPage> {
       final email = data is Map
           ? data['email']?.toString() ?? _emailController.text.trim()
           : _emailController.text.trim();
+      final accessToken = data is Map
+          ? data['access_token']?.toString() ?? ''
+          : '';
+      final role = data is Map ? data['role']?.toString() ?? '' : '';
+      if (accessToken.isEmpty ||
+          !['member', 'librarian', 'admin'].contains(role)) {
+        throw const ApiException(
+          'The login response did not include valid account access.',
+        );
+      }
       await SessionService.saveUser(
         userId: userId,
         fullName: fullName,
         email: email,
+        accessToken: accessToken,
+        role: role,
       );
       if (!mounted) return;
+      if (widget.returnUserId) {
+        Navigator.pop(context, userId);
+        return;
+      }
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (_) => LibraryHomePage(userId: userId)),
+        MaterialPageRoute(
+          builder: (_) => LibraryHomePage(
+            userId: userId,
+            isLibrarian: role == 'librarian',
+            isAdmin: role == 'admin',
+          ),
+        ),
       );
     } catch (error) {
       if (!mounted) return;
@@ -163,13 +187,15 @@ class _LoginPageState extends State<LoginPage> {
           ),
           const SizedBox(height: 4),
           TextButton(
-            onPressed: () => Navigator.pushAndRemoveUntil(
-              context,
-              MaterialPageRoute(
-                builder: (_) => const LibraryHomePage(userId: null),
-              ),
-              (route) => false,
-            ),
+            onPressed: widget.returnUserId
+                ? () => Navigator.pop(context)
+                : () => Navigator.pushAndRemoveUntil(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const LibraryHomePage(userId: null),
+                    ),
+                    (route) => false,
+                  ),
             child: const Text(
               'Continue as guest',
               style: TextStyle(fontSize: 11),

@@ -369,6 +369,20 @@ class _LibraryPageState extends State<LibraryPage> {
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
+          const SizedBox(height: 4),
+          Text(
+            !title.borrowingEnabled
+                ? 'Borrowing paused'
+                : title.availableCopies > 0
+                ? '${title.availableCopies} available'
+                : 'Unavailable',
+            style: TextStyle(
+              fontSize: 10,
+              color: !title.borrowingEnabled
+                  ? Theme.of(context).colorScheme.error
+                  : Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
           const SizedBox(height: 8),
           Row(
             children: [

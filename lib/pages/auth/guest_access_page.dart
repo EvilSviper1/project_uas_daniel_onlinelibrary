@@ -9,6 +9,24 @@ class GuestAccessPage extends StatelessWidget {
 
   const GuestAccessPage({super.key, required this.action});
 
+  Future<void> _signIn(BuildContext context) async {
+    final userId = await Navigator.push<int>(
+      context,
+      MaterialPageRoute(builder: (_) => const LoginPage(returnUserId: true)),
+    );
+    if (!context.mounted || userId == null) return;
+    Navigator.pop(context, userId);
+  }
+
+  Future<void> _register(BuildContext context) async {
+    final result = await Navigator.push<RegistrationResult>(
+      context,
+      MaterialPageRoute(builder: (_) => const RegistrationPage()),
+    );
+    if (!context.mounted || result == null) return;
+    await _signIn(context);
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDesktop = MediaQuery.sizeOf(context).width >= 760;
@@ -36,10 +54,7 @@ class GuestAccessPage extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           FilledButton(
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const LoginPage()),
-            ),
+            onPressed: () => _signIn(context),
             style: FilledButton.styleFrom(
               minimumSize: const Size.fromHeight(46),
               shape: RoundedRectangleBorder(
@@ -50,10 +65,7 @@ class GuestAccessPage extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           OutlinedButton(
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const RegistrationPage()),
-            ),
+            onPressed: () => _register(context),
             style: OutlinedButton.styleFrom(
               minimumSize: const Size.fromHeight(46),
               shape: RoundedRectangleBorder(

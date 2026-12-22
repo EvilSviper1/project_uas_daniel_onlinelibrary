@@ -8,11 +8,20 @@ import '../shared/wireframe_shell.dart';
 import '../info/about_page.dart';
 import '../auth/guest_access_page.dart';
 import '../auth/auth_choice_page.dart';
+import '../staff/staff_catalog_page.dart';
+import '../admin/admin_console_page.dart';
 
 class LibraryHomePage extends StatefulWidget {
   final int? userId;
+  final bool isLibrarian;
+  final bool isAdmin;
 
-  const LibraryHomePage({super.key, required this.userId});
+  const LibraryHomePage({
+    super.key,
+    required this.userId,
+    this.isLibrarian = false,
+    this.isAdmin = false,
+  });
 
   @override
   State<LibraryHomePage> createState() => _LibraryHomePageState();
@@ -20,13 +29,34 @@ class LibraryHomePage extends StatefulWidget {
 
 class _LibraryHomePageState extends State<LibraryHomePage> {
   int _selectedIndex = 0;
+  int _catalogRevision = 0;
 
   static const _titles = ['Library', 'My loans', 'Search', 'Account'];
+
+  Future<void> _openStaffCatalog() async {
+    if (!widget.isLibrarian && !widget.isAdmin) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const StaffCatalogPage()),
+    );
+    if (mounted) setState(() => _catalogRevision++);
+  }
+
+  Future<void> _openAdminConsole() async {
+    if (!widget.isAdmin) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => AdminConsolePage(onManageCatalog: _openStaffCatalog),
+      ),
+    );
+    if (mounted) setState(() => _catalogRevision++);
+  }
 
   @override
   Widget build(BuildContext context) {
     final pages = [
-      LibraryPage(userId: widget.userId),
+      LibraryPage(key: ValueKey(_catalogRevision), userId: widget.userId),
       LoansPage(userId: widget.userId),
       SearchPage(userId: widget.userId),
       AccountPage(
@@ -97,6 +127,8 @@ class _LibraryHomePageState extends State<LibraryHomePage> {
                 )
               : () => setState(() => _selectedIndex = 3),
           accountLabel: widget.userId == null ? 'Sign in' : 'Account',
+          onStaffCatalog: widget.isLibrarian ? _openStaffCatalog : null,
+          onAdminConsole: widget.isAdmin ? _openAdminConsole : null,
           child: Align(
             alignment: Alignment.topCenter,
             child: ConstrainedBox(
@@ -109,7 +141,23 @@ class _LibraryHomePageState extends State<LibraryHomePage> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(_titles[_selectedIndex])),
+      appBar: AppBar(
+        title: Text(_titles[_selectedIndex]),
+        actions: [
+          if (widget.isLibrarian)
+            IconButton(
+              tooltip: 'Staff workspace',
+              onPressed: _openStaffCatalog,
+              icon: const Icon(Icons.admin_panel_settings_outlined),
+            ),
+          if (widget.isAdmin)
+            IconButton(
+              tooltip: 'Admin console',
+              onPressed: _openAdminConsole,
+              icon: const Icon(Icons.admin_panel_settings),
+            ),
+        ],
+      ),
       body: pages[_selectedIndex],
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
